@@ -28,3 +28,11 @@ use the editor.
   own key and store it in Secrets.
 - **Secrets.** Lovable manages them. Do not put secret values in the repo.
 <!-- LOVABLE:END -->
+
+## Project rules
+
+- All app data lives in the browser: `src/lib/store.ts` (localStorage via `useSyncExternalStore`). `useAppState()` is `null` on the server and during hydration, so pages render a placeholder until it is set. Why: no backend, and no hydration mismatch.
+- Rules that decide ranks, scores, auto-filing and game progress are pure functions in `src/lib/ranking.ts` and `src/lib/game.ts`, tested in `src/test/ranking.test.ts`. Why: components stay presentational and the rules stay testable.
+- Seeded cafés, friends, busy hours and the demo state live in `src/lib/cafes.ts`; floor plans in `src/lib/floorplans.ts`. Why: one place to swap demo content for real data.
+- The bottom nav and the "+ Rank" button live in `src/routes/__root.tsx` and are hidden on `/rank`. Why: the rank flow is full-screen.
+- Purpose colors are only applied through `src/components/purpose.tsx`, always beside a text label. Why: color is never the only signal.
