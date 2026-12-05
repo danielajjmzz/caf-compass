@@ -160,3 +160,46 @@ describe("game mode progress", () => {
     expect(weeklyStreak([visit("study", 21)], NOW)).toBe(0);
   });
 });
+
+describe("café signature", () => {
+  it("uses my rank when I ranked the café, friends' score otherwise", async () => {
+    const { standing } = await import("@/lib/signature");
+    const seed = createSeedState(NOW);
+    expect(standing(seed.lists, "post-card", "study")).toMatchObject({ source: "mine", rank: 1, size: 6, value: 1 });
+    expect(standing(seed.lists, "dunkin", "study")).toMatchObject({ source: "mine", rank: 6 });
+    expect(standing(seed.lists, "wormhole", "social")).toMatchObject({ source: "friends", count: 4 });
+  });
+});
+
+describe("study facts and events", () => {
+  it("matches the floor plan's seat and outlet counts", async () => {
+    const { getFloorPlan } = await import("@/lib/floorplans");
+    for (const cafe of CAFES) {
+      const plan = getFloorPlan(cafe.id);
+      if (!plan) continue;
+      expect({ id: cafe.id, seats: cafe.seats, outlets: cafe.outlets }).toEqual({
+        id: cafe.id,
+        seats: plan.seats.length,
+        outlets: plan.outlets.length,
+      });
+    }
+  });
+
+  it("only lists events in the future, soonest first, at known cafés", async () => {
+    const { upcomingEvents } = await import("@/lib/events");
+    const events = upcomingEvents(NOW);
+    expect(events.length).toBeGreaterThan(5);
+    events.forEach((e, i) => {
+      expect(e.date).toBeGreaterThan(NOW);
+      expect(CAFES.some((c) => c.id === e.cafeId)).toBe(true);
+      if (i > 0) expect(e.date).toBeGreaterThanOrEqual(events[i - 1]!.date);
+    });
+  });
+
+  it("says 'now' only during opening hours", async () => {
+    const { nowPhrase } = await import("@/lib/cafes");
+    const busy = CAFES[0]!.busy;
+    expect(nowPhrase(busy, 15)).toMatch(/ now$/);
+    expect(nowPhrase(busy, 23)).toMatch(/ at 9 pm$/);
+  });
+});

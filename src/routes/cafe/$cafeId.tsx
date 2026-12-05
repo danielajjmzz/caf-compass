@@ -2,8 +2,10 @@ import { createFileRoute, Link, notFound, useCanGoBack, useRouter, type ErrorCom
 import { ArrowLeft } from "lucide-react";
 import { BusyBar } from "@/components/BusyBar";
 import { FloorPlanView } from "@/components/FloorPlanView";
-import { Loading, PurposeDot, Score } from "@/components/purpose";
-import { friendTake, getCafe } from "@/lib/cafes";
+import { Loading, PurposeDot, Score, Signature } from "@/components/purpose";
+import { EventRow } from "@/components/rows";
+import { NOISE_LABEL, friendTake, getCafe } from "@/lib/cafes";
+import { upcomingEvents } from "@/lib/events";
 import { getFloorPlan } from "@/lib/floorplans";
 import { listSize, rankOf, scoreOf, scoresUnlocked } from "@/lib/ranking";
 import { useAppState } from "@/lib/store";
@@ -20,7 +22,7 @@ export const Route = createFileRoute("/cafe/$cafeId")({
       return { meta: [{ title: "Café not found — One Piece Café" }, { name: "robots", content: "noindex" }] };
     }
     const title = `${loaderData.name} — One Piece Café`;
-    const description = `${loaderData.name} in ${loaderData.neighborhood}: your ranks for Study, Social and Grab-and-go, friends' take, busy hours and floor plan.`;
+    const description = `${loaderData.name} in ${loaderData.neighborhood}: your ranks for Study, Social and Grab-and-go, friends' take, busy hours, floor plan and upcoming events.`;
     return {
       meta: [
         { title },
@@ -42,7 +44,7 @@ function CafeNotFound() {
     <div className="px-5 pt-16">
       <h1 className="text-2xl font-semibold tracking-tight">Café not found</h1>
       <p className="mt-2 text-sm text-muted-foreground">That café isn’t in the list.</p>
-      <Link to="/explore" className="mt-6 inline-flex min-h-11 items-center underline underline-offset-4">
+      <Link to="/" className="mt-6 inline-flex min-h-11 items-center underline underline-offset-4">
         Browse all cafés
       </Link>
     </div>
@@ -93,9 +95,28 @@ function CafePage() {
           <ArrowLeft aria-hidden="true" className="size-5" strokeWidth={1.5} />
         </button>
       </div>
-      <header className="px-5 pt-2">
+      {plan && (
+        <div className="px-5 pt-1">
+          <FloorPlanView plan={plan} />
+        </div>
+      )}
+      <header className={plan ? "px-5 pt-6" : "px-5 pt-2"}>
         <h1 className="text-3xl font-semibold tracking-tight">{cafe.name}</h1>
         <p className="mt-1 text-muted-foreground">{cafe.neighborhood}</p>
+        <dl className="mt-4 grid grid-cols-3 border-y border-border text-sm">
+          <div className="py-3">
+            <dt className="text-muted-foreground">Outlets</dt>
+            <dd className="font-mono text-lg">{cafe.outlets}</dd>
+          </div>
+          <div className="border-x border-border px-3 py-3">
+            <dt className="text-muted-foreground">Seats</dt>
+            <dd className="font-mono text-lg">{cafe.seats}</dd>
+          </div>
+          <div className="py-3 pl-3">
+            <dt className="text-muted-foreground">Noise</dt>
+            <dd className="text-base">{NOISE_LABEL[cafe.noise]}</dd>
+          </div>
+        </dl>
         <Link
           to="/rank"
           search={{ cafe: cafe.id }}
@@ -109,6 +130,13 @@ function CafePage() {
         <Loading />
       ) : (
         <>
+          <section aria-label="Signature" className="mt-8 flex items-center justify-between gap-4 px-5">
+            <p className="text-sm text-muted-foreground">
+              Its three-line signature: solid is your ranking, dashed is your friends’.
+            </p>
+            <Signature lists={state.lists} cafeId={cafe.id} className="w-28" />
+          </section>
+
           <section aria-labelledby="my-ranks" className="mt-8 px-5">
             <h2 id="my-ranks" className="text-xs font-medium uppercase tracking-wider text-muted-foreground">
               Your rankings
@@ -182,20 +210,37 @@ function CafePage() {
             </div>
           </section>
 
-          <section aria-label="Floor plan" className="mt-8 px-5">
-            <SectionTitle>Floor plan</SectionTitle>
-            <div className="mt-3">
-              {plan ? (
-                <FloorPlanView plan={plan} />
-              ) : (
-                <p className="rounded-lg border border-dashed border-muted-foreground px-4 py-8 text-center text-sm text-muted-foreground">
-                  Floor plan coming soon
-                </p>
-              )}
-            </div>
-          </section>
+          <CafeEvents cafeId={cafe.id} />
+
+          {!plan && (
+            <section aria-label="Floor plan" className="mt-8 px-5">
+              <SectionTitle>Floor plan</SectionTitle>
+              <p className="mt-3 rounded-lg border border-dashed border-muted-foreground px-4 py-8 text-center text-sm text-muted-foreground">
+                Floor plan coming soon
+              </p>
+            </section>
+          )}
         </>
       )}
     </div>
+  );
+}
+
+/** Rendered only after hydration (event dates depend on today). */
+function CafeEvents({ cafeId }: { cafeId: string }) {
+  const events = upcomingEvents(Date.now()).filter((e) => e.cafeId === cafeId);
+  return (
+    <section aria-label="Gatherings and events" className="mt-8 px-5">
+      <SectionTitle>Gatherings & events</SectionTitle>
+      {events.length === 0 ? (
+        <p className="mt-3 text-sm text-muted-foreground">Nothing announced here yet.</p>
+      ) : (
+        <ul className="mt-1 divide-y divide-border border-b border-border">
+          {events.map((event) => (
+            <EventRow key={event.id} event={event} showCafe={false} />
+          ))}
+        </ul>
+      )}
+    </section>
   );
 }

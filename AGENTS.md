@@ -34,5 +34,7 @@ use the editor.
 - All app data lives in the browser: `src/lib/store.ts` (localStorage via `useSyncExternalStore`). `useAppState()` is `null` on the server and during hydration, so pages render a placeholder until it is set. Why: no backend, and no hydration mismatch.
 - Rules that decide ranks, scores, auto-filing and game progress are pure functions in `src/lib/ranking.ts` and `src/lib/game.ts`, tested in `src/test/ranking.test.ts`. Why: components stay presentational and the rules stay testable.
 - Seeded cafés, friends, busy hours and the demo state live in `src/lib/cafes.ts`; floor plans in `src/lib/floorplans.ts`. Why: one place to swap demo content for real data.
+- Café events live in `src/lib/events.ts`, dated relative to today, so anything showing them or the current hour renders only after hydration (`useAppState()` or `useHydrated()`). Why: clock-dependent content must not mismatch the server render.
+- Café and event rows shared by several screens live in `src/components/rows.tsx`. Why: Now, Study spots, Events and the café page show the same rows.
 - The bottom nav and the "+ Rank" button live in `src/routes/__root.tsx` and are hidden on `/rank`. Why: the rank flow is full-screen.
 - Purpose colors are only applied through `src/components/purpose.tsx`, always beside a text label. Why: color is never the only signal.

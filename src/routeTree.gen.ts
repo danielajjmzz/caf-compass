@@ -10,14 +10,22 @@
 
 import { Route as rootRouteImport } from './routes/__root'
 import { Route as IndexRouteImport } from './routes/index'
+import { Route as EventsRouteImport } from './routes/events'
 import { Route as ExploreRouteImport } from './routes/explore'
 import { Route as ProfileRouteImport } from './routes/profile'
 import { Route as RankRouteImport } from './routes/rank'
+import { Route as SpotsRouteImport } from './routes/spots'
+import { Route as StudyRouteImport } from './routes/study'
 import { Route as CafeCafeIdRouteImport } from './routes/cafe/$cafeId'
 
 const IndexRoute = IndexRouteImport.update({
   id: '/',
   path: '/',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const EventsRoute = EventsRouteImport.update({
+  id: '/events',
+  path: '/events',
   getParentRoute: () => rootRouteImport,
 } as any)
 const ExploreRoute = ExploreRouteImport.update({
@@ -35,6 +43,16 @@ const RankRoute = RankRouteImport.update({
   path: '/rank',
   getParentRoute: () => rootRouteImport,
 } as any)
+const SpotsRoute = SpotsRouteImport.update({
+  id: '/spots',
+  path: '/spots',
+  getParentRoute: () => rootRouteImport,
+} as any)
+const StudyRoute = StudyRouteImport.update({
+  id: '/study',
+  path: '/study',
+  getParentRoute: () => rootRouteImport,
+} as any)
 const CafeCafeIdRoute = CafeCafeIdRouteImport.update({
   id: '/cafe/$cafeId',
   path: '/cafe/$cafeId',
@@ -43,39 +61,76 @@ const CafeCafeIdRoute = CafeCafeIdRouteImport.update({
 
 export interface FileRoutesByFullPath {
   '/': typeof IndexRoute
+  '/events': typeof EventsRoute
   '/explore': typeof ExploreRoute
   '/profile': typeof ProfileRoute
   '/rank': typeof RankRoute
+  '/spots': typeof SpotsRoute
+  '/study': typeof StudyRoute
   '/cafe/$cafeId': typeof CafeCafeIdRoute
 }
 export interface FileRoutesByTo {
   '/': typeof IndexRoute
+  '/events': typeof EventsRoute
   '/explore': typeof ExploreRoute
   '/profile': typeof ProfileRoute
   '/rank': typeof RankRoute
+  '/spots': typeof SpotsRoute
+  '/study': typeof StudyRoute
   '/cafe/$cafeId': typeof CafeCafeIdRoute
 }
 export interface FileRoutesById {
   __root__: typeof rootRouteImport
   '/': typeof IndexRoute
+  '/events': typeof EventsRoute
   '/explore': typeof ExploreRoute
   '/profile': typeof ProfileRoute
   '/rank': typeof RankRoute
+  '/spots': typeof SpotsRoute
+  '/study': typeof StudyRoute
   '/cafe/$cafeId': typeof CafeCafeIdRoute
 }
 export interface FileRouteTypes {
   fileRoutesByFullPath: FileRoutesByFullPath
-  fullPaths: '/' | '/explore' | '/profile' | '/rank' | '/cafe/$cafeId'
+  fullPaths:
+    | '/'
+    | '/events'
+    | '/explore'
+    | '/profile'
+    | '/rank'
+    | '/spots'
+    | '/study'
+    | '/cafe/$cafeId'
   fileRoutesByTo: FileRoutesByTo
-  to: '/' | '/explore' | '/profile' | '/rank' | '/cafe/$cafeId'
-  id: '__root__' | '/' | '/explore' | '/profile' | '/rank' | '/cafe/$cafeId'
+  to:
+    | '/'
+    | '/events'
+    | '/explore'
+    | '/profile'
+    | '/rank'
+    | '/spots'
+    | '/study'
+    | '/cafe/$cafeId'
+  id:
+    | '__root__'
+    | '/'
+    | '/events'
+    | '/explore'
+    | '/profile'
+    | '/rank'
+    | '/spots'
+    | '/study'
+    | '/cafe/$cafeId'
   fileRoutesById: FileRoutesById
 }
 export interface RootRouteChildren {
   IndexRoute: typeof IndexRoute
+  EventsRoute: typeof EventsRoute
   ExploreRoute: typeof ExploreRoute
   ProfileRoute: typeof ProfileRoute
   RankRoute: typeof RankRoute
+  SpotsRoute: typeof SpotsRoute
+  StudyRoute: typeof StudyRoute
   CafeCafeIdRoute: typeof CafeCafeIdRoute
 }
 
@@ -86,6 +141,13 @@ declare module '@tanstack/react-router' {
       path: '/'
       fullPath: '/'
       preLoaderRoute: typeof IndexRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/events': {
+      id: '/events'
+      path: '/events'
+      fullPath: '/events'
+      preLoaderRoute: typeof EventsRouteImport
       parentRoute: typeof rootRouteImport
     }
     '/explore': {
@@ -109,6 +171,20 @@ declare module '@tanstack/react-router' {
       preLoaderRoute: typeof RankRouteImport
       parentRoute: typeof rootRouteImport
     }
+    '/spots': {
+      id: '/spots'
+      path: '/spots'
+      fullPath: '/spots'
+      preLoaderRoute: typeof SpotsRouteImport
+      parentRoute: typeof rootRouteImport
+    }
+    '/study': {
+      id: '/study'
+      path: '/study'
+      fullPath: '/study'
+      preLoaderRoute: typeof StudyRouteImport
+      parentRoute: typeof rootRouteImport
+    }
     '/cafe/$cafeId': {
       id: '/cafe/$cafeId'
       path: '/cafe/$cafeId'
@@ -121,9 +197,12 @@ declare module '@tanstack/react-router' {
 
 const rootRouteChildren: RootRouteChildren = {
   IndexRoute: IndexRoute,
+  EventsRoute: EventsRoute,
   ExploreRoute: ExploreRoute,
   ProfileRoute: ProfileRoute,
   RankRoute: RankRoute,
+  SpotsRoute: SpotsRoute,
+  StudyRoute: StudyRoute,
   CafeCafeIdRoute: CafeCafeIdRoute,
 }
 export const routeTree = rootRouteImport

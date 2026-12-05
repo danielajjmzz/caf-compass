@@ -13,9 +13,9 @@ import { cn } from "@/lib/utils";
 export const Route = createFileRoute("/profile")({
   head: () => ({
     meta: [
-      { title: "Profile — One Piece Café" },
+      { title: "Me — One Piece Café" },
       { name: "description", content: "Your café stats, settings and the optional Game mode." },
-      { property: "og:title", content: "Profile — One Piece Café" },
+      { property: "og:title", content: "Me — One Piece Café" },
       { property: "og:description", content: "Your café stats, settings and the optional Game mode." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
@@ -29,7 +29,7 @@ function ProfilePage() {
   return (
     <div>
       <header className="px-5 pt-8">
-        <h1 className="text-2xl font-semibold tracking-tight">Profile</h1>
+        <h1 className="text-2xl font-semibold tracking-tight">Me</h1>
         <p className="mt-1 text-sm text-muted-foreground">Demo student · saved on this device only</p>
       </header>
       {state ? <ProfileBody state={state} /> : <Loading />}

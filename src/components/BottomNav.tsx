@@ -1,11 +1,11 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Compass, ListOrdered, Plus, User } from "lucide-react";
+import { Bookmark, Clock, Plus, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
-  { to: "/", label: "Lists", icon: ListOrdered },
-  { to: "/explore", label: "Explore", icon: Compass },
-  { to: "/profile", label: "Profile", icon: User },
+  { to: "/", label: "Now", icon: Clock, also: ["/study", "/events"] },
+  { to: "/spots", label: "My spots", icon: Bookmark, also: [] },
+  { to: "/profile", label: "Me", icon: User, also: [] },
 ] as const;
 
 export function BottomNav() {
@@ -23,8 +23,9 @@ export function BottomNav() {
         aria-label="Main"
         className="pointer-events-auto flex border-t border-border bg-card pb-[env(safe-area-inset-bottom)]"
       >
-        {ITEMS.map(({ to, label, icon: Icon }) => {
-          const active = to === "/" ? pathname === "/" : pathname.startsWith(to);
+        {ITEMS.map(({ to, label, icon: Icon, also }) => {
+          const active =
+            (to === "/" ? pathname === "/" : pathname.startsWith(to)) || also.some((path) => pathname.startsWith(path));
           return (
             <Link
               key={to}

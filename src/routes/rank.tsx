@@ -2,7 +2,7 @@ import { createFileRoute, Link, useNavigate } from "@tanstack/react-router";
 import { ArrowLeft, Check, ChevronRight, Search, X } from "lucide-react";
 import { useState, type ReactNode } from "react";
 import { Loading, PurposeDot, Score } from "@/components/purpose";
-import { CAFES, cafeName, getCafe } from "@/lib/cafes";
+import { CAFES, decidingFact, getCafe } from "@/lib/cafes";
 import {
   answerInsertion,
   autoPurpose,
@@ -197,51 +197,55 @@ function RankFlow({ state, initialCafe }: { state: AppState; initialCafe: string
 
   if (step === "compare" && insertion) {
     const opponentId = currentOpponent(insertion);
+    const opponent = opponentId ? getCafe(opponentId) : undefined;
     const opponentRank = opponentId ? rankOf(state.lists[purpose], opponentId) : null;
     const estimate = Math.max(estimatedComparisons(insertion.opponents.length), insertion.asked + 1);
+    // Rendered only after hydration, so reading the clock here is safe.
+    const hour = new Date().getHours();
     return (
       <div className="flex h-dvh flex-col">
         <div className="flex items-center justify-between px-2 pt-2">
           <button type="button" aria-label="Back" onClick={() => setStep("like")} className="grid size-11 place-items-center">
             <ArrowLeft aria-hidden="true" className="size-5" strokeWidth={1.5} />
           </button>
-          <p className="font-mono text-xs text-muted-foreground">
+          <p className="inline-flex items-center gap-2 font-mono text-xs text-muted-foreground">
+            <PurposeDot purpose={purpose} />
+            <span className="font-sans">{PURPOSE_LABEL[purpose]}</span>
             {insertion.asked + 1} of about {estimate}
           </p>
           <Link to="/" aria-label="Close" className="grid size-11 place-items-center">
             <X aria-hidden="true" className="size-5" strokeWidth={1.5} />
           </Link>
         </div>
-        <h1 className="flex items-center justify-center gap-2 px-5 pb-4 pt-1 text-center text-xl font-semibold tracking-tight">
-          <PurposeDot purpose={purpose} />
+        <h1 className="px-5 pb-5 pt-2 text-[2.5rem] font-semibold leading-[1.05] tracking-tight">
           {COMPARE_PROMPT[purpose]}
         </h1>
 
         <button
           type="button"
           onClick={() => answer("new")}
-          className="flex flex-1 flex-col items-center justify-center gap-1 border-y border-border bg-card px-6 text-center active:bg-secondary"
+          className="flex flex-1 flex-col justify-center gap-1 border-y border-border bg-card px-5 text-left active:bg-secondary"
         >
           <span className="text-xs uppercase tracking-wider text-muted-foreground">This visit</span>
-          <span className="text-2xl font-semibold tracking-tight">{cafe.name}</span>
-          <span className="text-sm text-muted-foreground">{cafe.neighborhood}</span>
+          <span className="text-xl font-semibold tracking-tight">{cafe.name}</span>
+          <span className="text-sm text-muted-foreground">{decidingFact(cafe, purpose, hour)}</span>
         </button>
         <button
           type="button"
           onClick={() => answer("existing")}
-          className="flex flex-1 flex-col items-center justify-center gap-1 border-b border-border px-6 text-center active:bg-secondary"
+          className="flex flex-1 flex-col justify-center gap-1 border-b border-border px-5 text-left active:bg-secondary"
         >
           <span className="text-xs uppercase tracking-wider text-muted-foreground">
             {opponentRank ? (
               <>
-                Ranked <span className="font-mono">#{opponentRank}</span> in {PURPOSE_LABEL[purpose]}
+                Your <span className="font-mono">#{opponentRank}</span> for {PURPOSE_LABEL[purpose]}
               </>
             ) : (
               "On your list"
             )}
           </span>
-          <span className="text-2xl font-semibold tracking-tight">{opponentId ? cafeName(opponentId) : ""}</span>
-          <span className="text-sm text-muted-foreground">{opponentId ? getCafe(opponentId)?.neighborhood : ""}</span>
+          <span className="text-xl font-semibold tracking-tight">{opponent?.name ?? ""}</span>
+          <span className="text-sm text-muted-foreground">{opponent ? decidingFact(opponent, purpose, hour) : ""}</span>
         </button>
 
         <div className="flex items-center justify-center gap-6 px-5 py-2 pb-[max(0.5rem,env(safe-area-inset-bottom))]">
@@ -299,7 +303,7 @@ function RankFlow({ state, initialCafe }: { state: AppState; initialCafe: string
 
         <div className="mt-auto flex flex-col gap-2 pt-10">
           <Link
-            to="/"
+            to="/spots"
             search={first ? { list: first.purpose } : {}}
             className="flex min-h-12 items-center justify-center rounded-xl bg-primary px-4 font-medium text-primary-foreground"
           >

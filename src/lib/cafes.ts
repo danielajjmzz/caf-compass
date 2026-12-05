@@ -5,11 +5,25 @@ export const LAST_HOUR = 21;
 
 export type BusyHour = { hour: number; level: number; reason: Purpose };
 
+export type Noise = "quiet" | "moderate" | "lively";
+
 export type Cafe = {
   id: string;
   name: string;
   neighborhood: string;
   busy: BusyHour[];
+  /** Study facts (demo values). Cafés with a floor plan match its seat and outlet counts. */
+  outlets: number;
+  seats: number;
+  noise: Noise;
+  /** Typical minutes from ordering to drink in hand. */
+  wait: number;
+};
+
+export const NOISE_LABEL: Record<Noise, string> = {
+  quiet: "quiet room",
+  moderate: "some chatter",
+  lively: "lively room",
 };
 
 const REASON: Record<string, Purpose> = { s: "study", o: "social", g: "grab" };
@@ -24,18 +38,18 @@ function busy(levels: string, reasons: string): BusyHour[] {
 }
 
 export const CAFES: Cafe[] = [
-  { id: "starbucks", name: "Starbucks", neighborhood: "IIT · 35th & State", busy: busy("898655665654322", "gggsssgssssooos") },
-  { id: "dunkin", name: "Dunkin'", neighborhood: "Bronzeville · 35th St", busy: busy("997544433322211", "gggggggggggoogg") },
-  { id: "matcha-loop", name: "Matcha (Loop)", neighborhood: "The Loop", busy: busy("235567789876432", "ggssgoooooooogg") },
-  { id: "bueno-days", name: "Bueno Days", neighborhood: "Pilsen", busy: busy("356787665678752", "gssoooossoooooo") },
-  { id: "post-card", name: "Post Card", neighborhood: "South Loop", busy: busy("246788877665432", "gsssssssssssooo") },
-  { id: "paper-tiger", name: "Paper Tiger Cafe", neighborhood: "Bridgeport", busy: busy("245688987766543", "gsssssssssoosss") },
-  { id: "good-ambler", name: "Good Ambler", neighborhood: "Fulton Market", busy: busy("367876567898753", "ggssoooosoooooo") },
-  { id: "olive-oak", name: "Olive and Oak", neighborhood: "Bronzeville", busy: busy("245676656776432", "gssssosssoooooo") },
-  { id: "froth", name: "Froth", neighborhood: "South Loop", busy: busy("578654455543221", "gggssgsssgooooo") },
-  { id: "marshalls-landing", name: "Marshall's Landing", neighborhood: "River North · The Mart", busy: busy("378887787654321", "ggsssossssooooo") },
-  { id: "wormhole", name: "Wormhole", neighborhood: "Wicker Park", busy: busy("246677788998764", "gssssooooooooos") },
-  { id: "metric", name: "Metric by Mili", neighborhood: "West Town", busy: busy("689765544332111", "ggggssgsssggggg") },
+  { id: "starbucks", name: "Starbucks", neighborhood: "IIT · 35th & State", busy: busy("898655665654322", "gggsssgssssooos"), outlets: 8, seats: 34, noise: "moderate", wait: 6 },
+  { id: "dunkin", name: "Dunkin'", neighborhood: "Bronzeville · 35th St", busy: busy("997544433322211", "gggggggggggoogg"), outlets: 2, seats: 12, noise: "lively", wait: 3 },
+  { id: "matcha-loop", name: "Matcha (Loop)", neighborhood: "The Loop", busy: busy("235567789876432", "ggssgoooooooogg"), outlets: 3, seats: 18, noise: "lively", wait: 7 },
+  { id: "bueno-days", name: "Bueno Days", neighborhood: "Pilsen", busy: busy("356787665678752", "gssoooossoooooo"), outlets: 4, seats: 30, noise: "lively", wait: 8 },
+  { id: "post-card", name: "Post Card", neighborhood: "South Loop", busy: busy("246788877665432", "gsssssssssssooo"), outlets: 5, seats: 24, noise: "quiet", wait: 6 },
+  { id: "paper-tiger", name: "Paper Tiger Cafe", neighborhood: "Bridgeport", busy: busy("245688987766543", "gsssssssssoosss"), outlets: 6, seats: 21, noise: "quiet", wait: 7 },
+  { id: "good-ambler", name: "Good Ambler", neighborhood: "Fulton Market", busy: busy("367876567898753", "ggssoooosoooooo"), outlets: 4, seats: 40, noise: "lively", wait: 6 },
+  { id: "olive-oak", name: "Olive and Oak", neighborhood: "Bronzeville", busy: busy("245676656776432", "gssssosssoooooo"), outlets: 7, seats: 26, noise: "moderate", wait: 5 },
+  { id: "froth", name: "Froth", neighborhood: "South Loop", busy: busy("578654455543221", "gggssgsssgooooo"), outlets: 5, seats: 20, noise: "moderate", wait: 4 },
+  { id: "marshalls-landing", name: "Marshall's Landing", neighborhood: "River North · The Mart", busy: busy("378887787654321", "ggsssossssooooo"), outlets: 5, seats: 27, noise: "moderate", wait: 9 },
+  { id: "wormhole", name: "Wormhole", neighborhood: "Wicker Park", busy: busy("246677788998764", "gssssooooooooos"), outlets: 6, seats: 36, noise: "lively", wait: 8 },
+  { id: "metric", name: "Metric by Mili", neighborhood: "West Town", busy: busy("689765544332111", "ggggssgsssggggg"), outlets: 3, seats: 14, noise: "moderate", wait: 4 },
 ];
 
 export function getCafe(id: string): Cafe | undefined {
@@ -137,6 +151,32 @@ const ADVICE: Record<Purpose, Record<"quiet" | "steady" | "busy", string>> = {
 export function busySummary(slot: BusyHour): string {
   const word = busyWord(slot.level);
   return `${hourLabel(slot.hour)}: ${word}, mostly ${WHO[slot.reason]} — ${ADVICE[slot.reason][word]}`;
+}
+
+/** The busy slot for a clock hour; outside 7am–9pm it clamps and is not "live". */
+export function slotAt(busy: BusyHour[], hour: number): { slot: BusyHour | undefined; index: number; live: boolean } {
+  const live = hour >= FIRST_HOUR && hour <= LAST_HOUR;
+  const index = Math.min(Math.max(hour, FIRST_HOUR), LAST_HOUR) - FIRST_HOUR;
+  return { slot: busy[index], index, live };
+}
+
+/** "steady now", or "quiet at 9 pm" outside opening hours. */
+export function nowPhrase(busy: BusyHour[], hour: number): string {
+  const { slot, live } = slotAt(busy, hour);
+  if (!slot) return "";
+  return live ? `${busyWord(slot.level)} now` : `${busyWord(slot.level)} at ${hourLabel(slot.hour)}`;
+}
+
+/** The one fact shown under a café in a head-to-head, chosen by purpose. */
+export function decidingFact(cafe: Cafe, purpose: Purpose, hour: number): string {
+  switch (purpose) {
+    case "study":
+      return `${cafe.outlets} outlets · ${NOISE_LABEL[cafe.noise]}`;
+    case "social":
+      return `${cafe.seats} seats · ${nowPhrase(cafe.busy, hour)}`;
+    case "grab":
+      return `About ${cafe.wait} min wait · ${nowPhrase(cafe.busy, hour)}`;
+  }
 }
 
 /* ---------- Seeded demo state ---------- */
