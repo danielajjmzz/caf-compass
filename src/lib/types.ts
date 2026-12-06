@@ -19,12 +19,24 @@ export type Visit = {
   at: number;
 };
 
+/** A drink photo the user took; dataUrl is a small JPEG kept on this device. */
+export type DrinkPhoto = {
+  id: string;
+  at: number;
+  dataUrl: string;
+  cafeId: string | null;
+};
+
 export type AppState = {
   version: 1;
   lists: Lists;
   /** Newest first. */
   visits: Visit[];
   gameMode: boolean;
+  /** Café ids the user saved for later, newest first. */
+  saved: string[];
+  /** Newest first. Stored apart from the rest (see store.ts). */
+  photos: DrinkPhoto[];
 };
 
 export const PURPOSE_LABEL: Record<Purpose, string> = {

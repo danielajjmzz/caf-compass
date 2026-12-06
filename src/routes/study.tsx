@@ -41,7 +41,7 @@ function StudyPage() {
   return (
     <div>
       <div className="px-2 pt-2">
-        <Link to="/" aria-label="Back to Now" className="grid size-11 place-items-center">
+        <Link to="/" aria-label="Back to Explore" className="grid size-11 place-items-center">
           <ArrowLeft aria-hidden="true" className="size-5" strokeWidth={1.5} />
         </Link>
       </div>

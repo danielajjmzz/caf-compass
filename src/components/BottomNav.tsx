@@ -1,9 +1,9 @@
 import { Link, useLocation } from "@tanstack/react-router";
-import { Bookmark, Clock, Plus, User } from "lucide-react";
+import { Bookmark, Compass, Plus, User } from "lucide-react";
 import { cn } from "@/lib/utils";
 
 const ITEMS = [
-  { to: "/", label: "Now", icon: Clock, also: ["/study", "/events"] },
+  { to: "/", label: "Explore", icon: Compass, also: ["/study", "/events"] },
   { to: "/spots", label: "My spots", icon: Bookmark, also: [] },
   { to: "/profile", label: "Me", icon: User, also: [] },
 ] as const;

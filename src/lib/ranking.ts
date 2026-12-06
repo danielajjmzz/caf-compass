@@ -189,3 +189,10 @@ export function rankedCafeIds(lists: Lists): string[] {
   for (const purpose of PURPOSES) for (const id of flatList(lists[purpose])) ids.add(id);
   return [...ids];
 }
+
+/* ---------- Saved cafés ---------- */
+
+/** Saving puts the café first; saving it again removes it. */
+export function toggleSaved(saved: string[], cafeId: string): string[] {
+  return saved.includes(cafeId) ? saved.filter((id) => id !== cafeId) : [cafeId, ...saved];
+}

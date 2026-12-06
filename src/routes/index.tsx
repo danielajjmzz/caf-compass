@@ -1,216 +1,191 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
-import { MiniBusy } from "@/components/MiniBusy";
-import { Loading, PURPOSE_BG, PurposeDot, Signature, SignatureKey } from "@/components/purpose";
-import { EventRow, SectionHeader, StudySpotRow } from "@/components/rows";
-import { CAFES, decidingFact, friendTake, getCafe, type Cafe } from "@/lib/cafes";
+import { Search } from "lucide-react";
+import { CafeMap } from "@/components/CafeMap";
+import { Loading, PurposeDot, ScoreKey } from "@/components/purpose";
+import { CafeRow, EventRow, SectionHeader, StudySpotRow } from "@/components/rows";
+import { CAFES, friendTake } from "@/lib/cafes";
 import { upcomingEvents } from "@/lib/events";
-import { flatList } from "@/lib/ranking";
 import { useAppState } from "@/lib/store";
 import { PURPOSES, PURPOSE_LABEL, parsePurpose, type AppState, type Purpose } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
+type ExploreSearch = { for?: Purpose; q?: string };
+
+const DESCRIPTION =
+  "Explore cafés around IIT and Chicago: a map, friends' scores for studying, meeting up and grab-and-go, study spots and upcoming café events.";
+
 // The home route ships no og:image, so serve-time hosting can inject the
 // project's social preview (explicit og:image or latest screenshot).
 export const Route = createFileRoute("/")({
-  validateSearch: (search: Record<string, unknown>): { for?: Purpose } => {
+  validateSearch: (search: Record<string, unknown>): ExploreSearch => {
+    const out: ExploreSearch = {};
     const purpose = parsePurpose(search["for"]);
-    return purpose ? { for: purpose } : {};
+    if (purpose) out.for = purpose;
+    const q = search["q"];
+    if (typeof q === "string" && q.trim() !== "") out.q = q.slice(0, 40);
+    return out;
   },
   head: () => ({
     meta: [
-      { title: "One Piece Café — where to go right now" },
-      {
-        name: "description",
-        content: "Tell it what you are doing — studying, meeting friends or grabbing a coffee — and get the right café, plus study spots and upcoming café events.",
-      },
-      { property: "og:title", content: "One Piece Café — where to go right now" },
-      {
-        property: "og:description",
-        content: "Tell it what you are doing — studying, meeting friends or grabbing a coffee — and get the right café, plus study spots and upcoming café events.",
-      },
+      { title: "Explore cafés — One Piece Café" },
+      { name: "description", content: DESCRIPTION },
+      { property: "og:title", content: "Explore cafés — One Piece Café" },
+      { property: "og:description", content: DESCRIPTION },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
   }),
-  component: NowPage,
+  component: ExplorePage,
 });
 
-const DOING: Record<Purpose, string> = { study: "studying", social: "meeting up", grab: "a quick coffee" };
-
-function NowPage() {
-  const search = Route.useSearch();
-  const chosen = search.for;
+function ExplorePage() {
+  const { for: chosen, q } = Route.useSearch();
+  const navigate = Route.useNavigate();
   const state = useAppState();
+
+  const chip = (active: boolean) =>
+    cn(
+      "inline-flex min-h-11 shrink-0 items-center gap-2 rounded-lg border px-3 text-sm",
+      active ? "border-foreground font-medium text-foreground" : "border-border text-muted-foreground",
+    );
 
   return (
     <div>
       <header className="px-5 pt-8">
         <p className="text-sm text-muted-foreground">One Piece Café</p>
-        <h1 className="mt-2 text-[2.25rem] font-semibold leading-[1.05] tracking-tight">
-          What are you doing right now?
-        </h1>
+        <h1 className="mt-2 text-[2.25rem] font-semibold leading-[1.05] tracking-tight">Explore</h1>
+        <p className="mt-2 text-muted-foreground">Cafés around IIT and Chicago, and what is happening in them.</p>
       </header>
 
-      <nav aria-label="What you are doing" className="mt-5 flex border-b border-border px-5">
+      <div className="mt-5 px-5">
+        <label className="flex min-h-12 items-center gap-2 rounded-xl border border-input bg-card px-3 focus-within:border-foreground">
+          <Search aria-hidden="true" className="size-4 shrink-0 text-muted-foreground" strokeWidth={1.5} />
+          <span className="sr-only">Search cafés</span>
+          <input
+            type="search"
+            value={q ?? ""}
+            placeholder="Search a café or neighborhood"
+            onChange={(event) => {
+              const value = event.currentTarget.value;
+              void navigate({
+                to: ".",
+                replace: true,
+                search: (prev) => {
+                  const { q: _q, ...rest } = prev;
+                  return value === "" ? rest : { ...rest, q: value };
+                },
+              });
+            }}
+            className="min-w-0 flex-1 bg-transparent py-2 outline-hidden placeholder:text-muted-foreground"
+          />
+        </label>
+      </div>
+
+      <nav aria-label="Best for" className="mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
+        <Link
+          to="/"
+          replace
+          search={(prev) => {
+            const { for: _for, ...rest } = prev;
+            return rest;
+          }}
+          aria-current={chosen ? undefined : "true"}
+          className={chip(!chosen)}
+        >
+          All
+        </Link>
         {PURPOSES.map((p) => (
           <Link
             key={p}
             to="/"
-            search={{ for: p }}
             replace
+            search={(prev) => ({ ...prev, for: p })}
             aria-current={p === chosen ? "true" : undefined}
-            className={cn(
-              "relative flex min-h-12 flex-1 items-center justify-center gap-2 text-sm",
-              p === chosen ? "font-medium text-foreground" : "text-muted-foreground",
-            )}
+            className={chip(p === chosen)}
           >
             <PurposeDot purpose={p} />
             {PURPOSE_LABEL[p]}
-            {p === chosen && (
-              <span aria-hidden="true" className={cn("absolute inset-x-0 -bottom-px h-0.5", PURPOSE_BG[p])} />
-            )}
           </Link>
         ))}
       </nav>
 
-      {state ? <NowBody state={state} chosen={chosen ?? null} /> : <Loading />}
+      {state ? <ExploreBody state={state} chosen={chosen ?? null} query={(q ?? "").trim().toLowerCase()} /> : <Loading />}
     </div>
   );
 }
 
-function NowBody({ state, chosen }: { state: AppState; chosen: Purpose | null }) {
+function ExploreBody({ state, chosen, query }: { state: AppState; chosen: Purpose | null; query: string }) {
   // Rendered only after hydration, so reading the clock here is safe.
-  const now = new Date();
-  const hour = now.getHours();
+  const now = Date.now();
   const byFriends = (purpose: Purpose) =>
     [...CAFES].sort((a, b) => (friendTake(b.id, purpose).score ?? 0) - (friendTake(a.id, purpose).score ?? 0));
-  const studySpots = byFriends("study").slice(0, 3);
-  const events = upcomingEvents(now.getTime()).slice(0, 3);
-  const allCafes = chosen ? byFriends(chosen) : CAFES;
+  const cafes = (chosen ? byFriends(chosen) : CAFES).filter(
+    (c) =>
+      query === "" ||
+      c.name.toLowerCase().includes(query) ||
+      c.neighborhood.toLowerCase().includes(query) ||
+      c.address.toLowerCase().includes(query),
+  );
+  const searching = query !== "";
 
   return (
     <>
-      {chosen ? (
-        <Answer state={state} purpose={chosen} hour={hour} />
-      ) : (
-        <p className="px-5 pt-4 text-sm text-muted-foreground">Pick one to see where to go.</p>
+      {cafes.length > 0 && (
+        <section aria-label="Map of cafés" className="mt-4 px-5">
+          <CafeMap pins={cafes} label="Map of cafés" className="h-56" />
+          <p className="mt-2 text-xs text-muted-foreground">
+            <span className="font-mono">{cafes.length}</span> {cafes.length === 1 ? "café" : "cafés"} on the map. Tap a dot
+            to open it.
+          </p>
+        </section>
       )}
 
-      <section aria-label="Study spots" className="mt-10 px-5">
-        <SectionHeader title="Study spots" to="/study" linkLabel="All study spots" />
-        <p className="mt-1 text-sm text-muted-foreground">Outlets, seats and how loud it gets.</p>
-        <ul className="mt-2 divide-y divide-border border-t border-border">
-          {studySpots.map((cafe) => (
-            <StudySpotRow key={cafe.id} cafe={cafe} hour={hour} />
-          ))}
-        </ul>
-      </section>
+      {!searching && (
+        <>
+          <section aria-label="Study spots" className="mt-10 px-5">
+            <SectionHeader title="Study spots" to="/study" linkLabel="All study spots" />
+            <p className="mt-1 text-sm text-muted-foreground">Outlets, seats and how loud it gets.</p>
+            <ul className="mt-2 divide-y divide-border border-t border-border">
+              {byFriends("study")
+                .slice(0, 3)
+                .map((cafe) => (
+                  <StudySpotRow key={cafe.id} cafe={cafe} />
+                ))}
+            </ul>
+          </section>
 
-      <section aria-label="Gatherings and events" className="mt-10 px-5">
-        <SectionHeader title="Gatherings & events" to="/events" linkLabel="All events" />
-        <p className="mt-1 text-sm text-muted-foreground">Pop-ups, live music and meetups coming up.</p>
-        <ul className="mt-2 divide-y divide-border border-t border-border">
-          {events.map((event) => (
-            <EventRow key={event.id} event={event} />
-          ))}
-        </ul>
-      </section>
+          <section aria-label="Gatherings and events" className="mt-10 px-5">
+            <SectionHeader title="Gatherings & events" to="/events" linkLabel="All events" />
+            <p className="mt-1 text-sm text-muted-foreground">Pop-ups, live music and meetups coming up.</p>
+            <ul className="mt-2 divide-y divide-border border-t border-border">
+              {upcomingEvents(now)
+                .slice(0, 3)
+                .map((event) => (
+                  <EventRow key={event.id} event={event} />
+                ))}
+            </ul>
+          </section>
+        </>
+      )}
 
-      <section aria-label="All cafés" className="mt-10 px-5">
-        <SectionHeader title="All cafés" />
+      <section aria-label="Cafés" className="mt-10 px-5">
+        <SectionHeader title={searching ? "Results" : "All cafés"} />
         <p className="mt-1 text-sm text-muted-foreground">
-          {chosen ? `Best for ${PURPOSE_LABEL[chosen]} first, by your friends’ scores.` : "Every café and its three-line signature."}
+          {chosen ? `Best for ${PURPOSE_LABEL[chosen]} first, by your friends’ scores.` : "Friends’ scores next to yours."}
         </p>
-        <ul className="mt-2 divide-y divide-border border-t border-border">
-          {allCafes.map((cafe) => (
-            <li key={cafe.id}>
-              <Link
-                to="/cafe/$cafeId"
-                params={{ cafeId: cafe.id }}
-                className="grid min-h-16 grid-cols-[minmax(0,1fr)_auto] items-center gap-3 py-3"
-              >
-                <span className="min-w-0">
-                  <span className="block truncate font-medium">{cafe.name}</span>
-                  <span className="block truncate text-sm text-muted-foreground">{cafe.neighborhood}</span>
-                </span>
-                <Signature lists={state.lists} cafeId={cafe.id} />
-              </Link>
-            </li>
-          ))}
-        </ul>
+        {cafes.length === 0 ? (
+          <p className="py-8 text-sm text-muted-foreground">No café matches that search.</p>
+        ) : (
+          <ul className="mt-2 divide-y divide-border border-t border-border">
+            {cafes.map((cafe) => (
+              <CafeRow key={cafe.id} cafe={cafe} lists={state.lists} saved={state.saved.includes(cafe.id)} />
+            ))}
+          </ul>
+        )}
         <div className="pt-4">
-          <SignatureKey />
+          <ScoreKey />
         </div>
       </section>
     </>
-  );
-}
-
-function Answer({ state, purpose, hour }: { state: AppState; purpose: Purpose; hour: number }) {
-  const list = state.lists[purpose];
-  // My own picks, best first, leaving out places I did not like.
-  const mine = flatList({ ...list, disliked: [] })
-    .map((id) => getCafe(id))
-    .filter((c): c is Cafe => c !== undefined);
-  const friendsTop = [...CAFES].sort(
-    (a, b) => (friendTake(b.id, purpose).score ?? 0) - (friendTake(a.id, purpose).score ?? 0),
-  )[0];
-  const pick = mine[0] ?? friendsTop;
-  if (!pick) return null;
-  const fromMine = mine.length > 0;
-  const next = mine.slice(1, 3);
-
-  return (
-    <section aria-label="Where to go" className="px-5 pt-6">
-      <p className="text-sm text-muted-foreground">
-        {fromMine ? (
-          <>
-            Your <span className="font-mono">#1</span> for {DOING[purpose]}
-          </>
-        ) : (
-          `You have not ranked any yet — your friends’ top pick for ${DOING[purpose]}`
-        )}
-      </p>
-      <Link to="/cafe/$cafeId" params={{ cafeId: pick.id }} className="mt-1 block">
-        <span className="block text-[2rem] font-semibold leading-tight tracking-tight underline decoration-1 underline-offset-[6px]">
-          {pick.name}
-        </span>
-        <span className="mt-1 block text-muted-foreground">{pick.neighborhood}</span>
-      </Link>
-      <p className="mt-3">{decidingFact(pick, purpose, hour)}</p>
-      <MiniBusy busy={pick.busy} hour={hour} className="mt-2" />
-
-      {next.length > 0 && (
-        <>
-          <h2 className="mt-6 text-xs font-medium uppercase tracking-wider text-muted-foreground">Next on your list</h2>
-          <ul className="mt-1 divide-y divide-border border-y border-border">
-            {next.map((cafe, i) => (
-              <li key={cafe.id}>
-                <Link
-                  to="/cafe/$cafeId"
-                  params={{ cafeId: cafe.id }}
-                  className="grid min-h-16 grid-cols-[1.25rem_minmax(0,1fr)] items-start gap-3 py-3"
-                >
-                  <span className="pt-1 font-mono text-xs text-muted-foreground">{i + 2}</span>
-                  <span className="min-w-0">
-                    <span className="block truncate font-medium">{cafe.name}</span>
-                    <span className="block truncate text-sm text-muted-foreground">
-                      {decidingFact(cafe, purpose, hour)}
-                    </span>
-                  </span>
-                </Link>
-              </li>
-            ))}
-          </ul>
-        </>
-      )}
-      <Link
-        to="/spots"
-        search={{ list: purpose }}
-        className="mt-1 inline-flex min-h-11 items-center text-sm underline underline-offset-4"
-      >
-        See your full {PURPOSE_LABEL[purpose]} list
-      </Link>
-    </section>
   );
 }

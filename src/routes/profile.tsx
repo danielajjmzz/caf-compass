@@ -1,6 +1,7 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { Check, ChevronDown } from "lucide-react";
 import { useState } from "react";
+import { DrinkCalendar } from "@/components/DrinkCalendar";
 import { GameRing } from "@/components/GameRing";
 import { Loading, PURPOSE_BG, PurposeDot } from "@/components/purpose";
 import { CAFES } from "@/lib/cafes";
@@ -82,7 +83,7 @@ function ProfileBody({ state }: { state: AppState }) {
                 Game mode
               </p>
               <p className="text-sm text-muted-foreground">
-                Stamps, badges and collections. Optional — your progress is kept either way.
+                A drink photo diary, stamps, badges and collections. Optional — your progress is kept either way.
               </p>
             </div>
             <button
@@ -127,7 +128,7 @@ function ProfileBody({ state }: { state: AppState }) {
           <div className="pb-2">
             {confirming ? (
               <div className="flex flex-wrap items-center gap-2">
-                <p className="w-full text-sm">Replace your rankings and visits with the original demo data?</p>
+                <p className="w-full text-sm">Replace your rankings, visits, saved cafés and photos with the original demo data?</p>
                 <button
                   type="button"
                   onClick={() => {
@@ -166,7 +167,13 @@ function GameSection({ state, rankedIds }: { state: AppState; rankedIds: string[
         Game mode
       </h2>
 
-      <h3 className="mt-5 flex items-baseline justify-between font-medium">
+      <h3 className="mt-5 font-medium">Drink diary</h3>
+      <p className="mt-1 text-sm text-muted-foreground">Snap your drink and watch the month fill in.</p>
+      <div className="mt-2">
+        <DrinkCalendar visits={state.visits} photos={state.photos} />
+      </div>
+
+      <h3 className="mt-8 flex items-baseline justify-between font-medium">
         Café Passport
         <span className="font-mono text-sm text-muted-foreground">
           {rankedIds.length}/{CAFES.length}

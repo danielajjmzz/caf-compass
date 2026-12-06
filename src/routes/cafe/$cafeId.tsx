@@ -1,15 +1,18 @@
 import { createFileRoute, Link, notFound, useCanGoBack, useRouter, type ErrorComponentProps } from "@tanstack/react-router";
-import { ArrowLeft } from "lucide-react";
+import { ArrowLeft, MapPin } from "lucide-react";
+import { AddPhoto } from "@/components/AddPhoto";
 import { BusyBar } from "@/components/BusyBar";
+import { CafeMap } from "@/components/CafeMap";
 import { FloorPlanView } from "@/components/FloorPlanView";
-import { Loading, PurposeDot, Score, Signature } from "@/components/purpose";
-import { EventRow } from "@/components/rows";
-import { NOISE_LABEL, friendTake, getCafe } from "@/lib/cafes";
+import { Loading, PurposeDot, Score, ScoreKey, ScoreTable } from "@/components/purpose";
+import { EventRow, SaveButton } from "@/components/rows";
+import { NOISE_LABEL, friendTake, getCafe, mapsUrl } from "@/lib/cafes";
 import { upcomingEvents } from "@/lib/events";
 import { getFloorPlan } from "@/lib/floorplans";
+import { cafePhotos } from "@/lib/photos";
 import { listSize, rankOf, scoreOf, scoresUnlocked } from "@/lib/ranking";
 import { useAppState } from "@/lib/store";
-import { PURPOSES, PURPOSE_LABEL } from "@/lib/types";
+import { PURPOSES, PURPOSE_LABEL, type DrinkPhoto } from "@/lib/types";
 
 export const Route = createFileRoute("/cafe/$cafeId")({
   loader: ({ params }) => {
@@ -22,7 +25,7 @@ export const Route = createFileRoute("/cafe/$cafeId")({
       return { meta: [{ title: "Café not found — One Piece Café" }, { name: "robots", content: "noindex" }] };
     }
     const title = `${loaderData.name} — One Piece Café`;
-    const description = `${loaderData.name} in ${loaderData.neighborhood}: your ranks for Study, Social and Grab-and-go, friends' take, busy hours, floor plan and upcoming events.`;
+    const description = `${loaderData.name} in ${loaderData.neighborhood}: scores for Study, Social and Grab-and-go, photos, a map, busy hours, floor plan and upcoming events.`;
     return {
       meta: [
         { title },
@@ -95,46 +98,85 @@ function CafePage() {
           <ArrowLeft aria-hidden="true" className="size-5" strokeWidth={1.5} />
         </button>
       </div>
-      {plan && (
-        <div className="px-5 pt-1">
-          <FloorPlanView plan={plan} />
-        </div>
-      )}
-      <header className={plan ? "px-5 pt-6" : "px-5 pt-2"}>
+      <header className="px-5 pt-2">
         <h1 className="text-3xl font-semibold tracking-tight">{cafe.name}</h1>
         <p className="mt-1 text-muted-foreground">{cafe.neighborhood}</p>
-        <dl className="mt-4 grid grid-cols-3 border-y border-border text-sm">
-          <div className="py-3">
-            <dt className="text-muted-foreground">Outlets</dt>
-            <dd className="font-mono text-lg">{cafe.outlets}</dd>
-          </div>
-          <div className="border-x border-border px-3 py-3">
-            <dt className="text-muted-foreground">Seats</dt>
-            <dd className="font-mono text-lg">{cafe.seats}</dd>
-          </div>
-          <div className="py-3 pl-3">
-            <dt className="text-muted-foreground">Noise</dt>
-            <dd className="text-base">{NOISE_LABEL[cafe.noise]}</dd>
-          </div>
-        </dl>
-        <Link
-          to="/rank"
-          search={{ cafe: cafe.id }}
-          className="mt-5 inline-flex min-h-11 items-center rounded-xl border border-foreground px-4 text-sm font-medium"
-        >
-          Rank a visit here
-        </Link>
+        <p className="mt-1 flex items-start gap-1.5 text-sm">
+          <MapPin aria-hidden="true" className="mt-0.5 size-4 shrink-0" strokeWidth={1.5} />
+          {cafe.address}
+        </p>
+        <div className="mt-5 flex flex-wrap gap-2">
+          <Link
+            to="/rank"
+            search={{ cafe: cafe.id }}
+            className="inline-flex min-h-11 items-center rounded-xl bg-primary px-4 text-sm font-medium text-primary-foreground"
+          >
+            Rank a visit here
+          </Link>
+          {state && <SaveButton cafeId={cafe.id} name={cafe.name} saved={state.saved.includes(cafe.id)} withLabel />}
+        </div>
       </header>
 
       {!state ? (
         <Loading />
       ) : (
         <>
-          <section aria-label="Signature" className="mt-8 flex items-center justify-between gap-4 px-5">
-            <p className="text-sm text-muted-foreground">
-              Its three-line signature: solid is your ranking, dashed is your friends’.
-            </p>
-            <Signature lists={state.lists} cafeId={cafe.id} className="w-28" />
+          <section aria-label="Scores" className="mt-8 px-5">
+            <SectionTitle>Scores</SectionTitle>
+            <ScoreTable lists={state.lists} cafeId={cafe.id} size="lg" className="mt-3 border-y border-border py-4" />
+            <div className="pt-2">
+              <ScoreKey />
+            </div>
+          </section>
+
+          <CafePhotos cafeId={cafe.id} name={cafe.name} mine={state.photos.filter((p) => p.cafeId === cafe.id)} canAdd={state.gameMode} />
+
+          <section aria-label="Location" className="mt-8 px-5">
+            <SectionTitle>Where it is</SectionTitle>
+            <CafeMap pins={[cafe]} label={`Map showing ${cafe.name}`} className="mt-3 h-48" />
+            <p className="mt-3">{cafe.address}</p>
+            <a
+              href={mapsUrl(cafe)}
+              target="_blank"
+              rel="noreferrer"
+              className="inline-flex min-h-11 items-center text-sm underline underline-offset-4"
+            >
+              Open in Google Maps
+            </a>
+          </section>
+
+          <section aria-label="How busy it gets" className="mt-6 px-5">
+            <SectionTitle>How busy · 7 am – 9 pm</SectionTitle>
+            <div className="mt-3">
+              <BusyBar busy={cafe.busy} seats={cafe.seats} />
+            </div>
+          </section>
+
+          <section aria-label="Study facts and floor plan" className="mt-8 px-5">
+            <SectionTitle>Inside</SectionTitle>
+            <dl className="mt-2 grid grid-cols-3 border-y border-border text-sm">
+              <div className="py-3">
+                <dt className="text-muted-foreground">Outlets</dt>
+                <dd className="font-mono text-lg">{cafe.outlets}</dd>
+              </div>
+              <div className="border-x border-border px-3 py-3">
+                <dt className="text-muted-foreground">Seats</dt>
+                <dd className="font-mono text-lg">{cafe.seats}</dd>
+              </div>
+              <div className="py-3 pl-3">
+                <dt className="text-muted-foreground">Noise</dt>
+                <dd className="text-base">{NOISE_LABEL[cafe.noise]}</dd>
+              </div>
+            </dl>
+            {plan ? (
+              <div className="mt-4">
+                <FloorPlanView plan={plan} />
+              </div>
+            ) : (
+              <p className="mt-4 rounded-lg border border-dashed border-muted-foreground px-4 py-8 text-center text-sm text-muted-foreground">
+                Floor plan coming soon
+              </p>
+            )}
           </section>
 
           <section aria-labelledby="my-ranks" className="mt-8 px-5">
@@ -203,23 +245,8 @@ function CafePage() {
             </ul>
           </section>
 
-          <section aria-label="How busy it gets" className="mt-8 px-5">
-            <SectionTitle>How busy · 7 am – 9 pm</SectionTitle>
-            <div className="mt-3">
-              <BusyBar busy={cafe.busy} />
-            </div>
-          </section>
-
           <CafeEvents cafeId={cafe.id} />
 
-          {!plan && (
-            <section aria-label="Floor plan" className="mt-8 px-5">
-              <SectionTitle>Floor plan</SectionTitle>
-              <p className="mt-3 rounded-lg border border-dashed border-muted-foreground px-4 py-8 text-center text-sm text-muted-foreground">
-                Floor plan coming soon
-              </p>
-            </section>
-          )}
         </>
       )}
     </div>
@@ -240,6 +267,38 @@ function CafeEvents({ cafeId }: { cafeId: string }) {
             <EventRow key={event.id} event={event} showCafe={false} />
           ))}
         </ul>
+      )}
+    </section>
+  );
+}
+
+function CafePhotos({ cafeId, name, mine, canAdd }: { cafeId: string; name: string; mine: DrinkPhoto[]; canAdd: boolean }) {
+  const samples = cafePhotos(cafeId);
+  const tile = "block size-36 rounded-lg object-cover";
+  return (
+    <section aria-label="Photos" className="mt-8">
+      <div className="px-5">
+        <SectionTitle>Photos</SectionTitle>
+      </div>
+      <ul className="mt-3 flex gap-2 overflow-x-auto px-5 pb-1">
+        {mine.map((p) => (
+          <li key={p.id} className="shrink-0">
+            <img src={p.dataUrl} alt={`Your photo at ${name}`} width={144} height={144} className={tile} />
+            <span className="mt-1 block text-xs font-medium">You</span>
+          </li>
+        ))}
+        {samples.map((p) => (
+          <li key={p.id} className="shrink-0">
+            <img src={p.src} alt={p.alt} width={144} height={144} loading="lazy" className={tile} />
+            <span className="mt-1 block text-xs text-muted-foreground">{p.by}</span>
+          </li>
+        ))}
+      </ul>
+      <p className="mt-2 px-5 text-xs text-muted-foreground">Sample photos for now, until people can upload their own.</p>
+      {canAdd && (
+        <div className="mt-3 px-5">
+          <AddPhoto cafeId={cafeId} at={() => Date.now()} label="Add your drink photo" />
+        </div>
       )}
     </section>
   );

@@ -1,5 +1,5 @@
 import { listSize, rankedCafeIds } from "./ranking";
-import { PURPOSES, type Lists, type Visit } from "./types";
+import { PURPOSES, type DrinkPhoto, type Lists, type Visit } from "./types";
 
 export type Badge = { id: string; name: string; detail: string; progress: number; goal: number };
 
@@ -56,4 +56,48 @@ export function weeklyStreak(visits: Visit[], now: number): number {
     week--;
   }
   return streak;
+}
+
+/* ---------- Drink calendar ---------- */
+
+export type CalendarDay = { day: number; visits: Visit[]; photos: DrinkPhoto[] };
+
+export type MonthCalendar = {
+  /** Empty cells before the 1st, in a Monday-first week. */
+  leading: number;
+  days: CalendarDay[];
+  /** Days in the month with at least one visit or drink photo. */
+  outings: number;
+  /** Visits whose drink was a matcha, and visits with any other drink. */
+  matcha: number;
+  coffee: number;
+};
+
+/** month is 0-based, like Date. */
+export function monthCalendar(visits: Visit[], photos: DrinkPhoto[], year: number, month: number): MonthCalendar {
+  const count = new Date(year, month + 1, 0).getDate();
+  const days: CalendarDay[] = Array.from({ length: count }, (_, i) => ({ day: i + 1, visits: [], photos: [] }));
+  const dayOf = (at: number) => {
+    const d = new Date(at);
+    return d.getFullYear() === year && d.getMonth() === month ? days[d.getDate() - 1] : undefined;
+  };
+  let matcha = 0;
+  let coffee = 0;
+  for (const visit of visits) {
+    const day = dayOf(visit.at);
+    if (!day) continue;
+    day.visits.push(visit);
+    if (visit.drink) {
+      if (/matcha/i.test(visit.drink)) matcha++;
+      else coffee++;
+    }
+  }
+  for (const photo of photos) dayOf(photo.at)?.photos.push(photo);
+  return {
+    leading: (new Date(year, month, 1).getDay() + 6) % 7,
+    days,
+    outings: days.filter((d) => d.visits.length > 0 || d.photos.length > 0).length,
+    matcha,
+    coffee,
+  };
 }

@@ -1,4 +1,5 @@
-import { standing } from "@/lib/signature";
+import { friendTake } from "@/lib/cafes";
+import { UNLOCK_AT, rankOf, scoreOf, scoresUnlocked } from "@/lib/ranking";
 import { PURPOSES, PURPOSE_LABEL, type Lists, type Purpose } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -15,54 +16,82 @@ export const PURPOSE_STROKE: Record<Purpose, string> = {
   grab: "stroke-grab",
 };
 
-const PURPOSE_BORDER: Record<Purpose, string> = {
-  study: "border-study",
-  social: "border-social",
-  grab: "border-grab",
-};
-
-const PURPOSE_SHORT: Record<Purpose, string> = { study: "St", social: "So", grab: "Go" };
+const PURPOSE_SHORT: Record<Purpose, string> = { study: "Study", social: "Social", grab: "Grab" };
 
 /**
- * A café's three-line signature: one line per purpose, as long as its standing.
- * Solid = my ranking, dashed = friends' score when I have not ranked it.
+ * A café's scores at a glance: one column per purpose, friends' average on the first row and
+ * my own on the second (my score once that list is unlocked, my place "#2" before that).
  */
-export function Signature({ lists, cafeId, className }: { lists: Lists; cafeId: string; className?: string }) {
-  const rows = PURPOSES.map((p) => ({ p, s: standing(lists, cafeId, p) }));
-  const label = rows
-    .map(({ p, s }) => {
-      if (!s) return `${PURPOSE_LABEL[p]}: no ranking yet`;
-      return s.source === "mine"
-        ? `${PURPOSE_LABEL[p]}: your number ${s.rank} of ${s.size}`
-        : `${PURPOSE_LABEL[p]}: friends score ${s.score.toFixed(1)}`;
-    })
-    .join("; ");
+export function ScoreTable({
+  lists,
+  cafeId,
+  size = "sm",
+  className,
+}: {
+  lists: Lists;
+  cafeId: string;
+  size?: "sm" | "lg";
+  className?: string;
+}) {
+  const cols = PURPOSES.map((p) => {
+    const list = lists[p];
+    const rank = rankOf(list, cafeId);
+    const score = scoresUnlocked(list) ? scoreOf(list, cafeId) : null;
+    const friends = friendTake(cafeId, p).score;
+    const mine = score !== null ? score.toFixed(1) : rank !== null ? `#${rank}` : "–";
+    const mineSpoken =
+      score !== null ? `your score ${score.toFixed(1)}` : rank !== null ? `your number ${rank}` : "not ranked by you";
+    return {
+      p,
+      friends: friends !== null ? friends.toFixed(1) : "–",
+      mine,
+      spoken: `${PURPOSE_LABEL[p]}: friends ${friends !== null ? friends.toFixed(1) : "no score"}, ${mineSpoken}`,
+    };
+  });
+  const value = cn("font-mono tabular-nums", size === "lg" ? "text-xl" : "text-sm");
+  const side = cn("text-muted-foreground", size === "lg" ? "text-sm" : "text-xs");
   return (
-    <span role="img" aria-label={label} className={cn("inline-flex w-24 shrink-0 flex-col gap-[5px]", className)}>
-      {rows.map(({ p, s }) => (
-        <span key={p} aria-hidden="true" className="flex items-center gap-1.5">
-          <span className="w-4 font-mono text-[10px] leading-none text-muted-foreground">{PURPOSE_SHORT[p]}</span>
-          <span className="relative h-[3px] flex-1 bg-border">
-            {s?.source === "mine" && (
-              <span className={cn("absolute inset-y-0 left-0", PURPOSE_BG[p])} style={{ width: `${s.value * 100}%` }} />
-            )}
-            {s?.source === "friends" && (
-              <span
-                className={cn("absolute left-0 top-0 h-0 border-t-[3px] border-dashed bg-background", PURPOSE_BORDER[p])}
-                style={{ width: `${s.value * 100}%` }}
-              />
-            )}
-          </span>
+    <span
+      role="img"
+      aria-label={cols.map((c) => c.spoken).join("; ")}
+      className={cn(
+        "grid grid-cols-[3.5rem_repeat(3,minmax(0,1fr))] items-baseline gap-x-2",
+        size === "lg" ? "gap-y-2" : "gap-y-0.5",
+        className,
+      )}
+    >
+      <span aria-hidden="true" />
+      {cols.map(({ p }) => (
+        <span key={p} aria-hidden="true" className={cn("flex items-center gap-1.5", side)}>
+          <PurposeDot purpose={p} />
+          {PURPOSE_SHORT[p]}
+        </span>
+      ))}
+      <span aria-hidden="true" className={side}>
+        Friends
+      </span>
+      {cols.map(({ p, friends }) => (
+        <span key={p} aria-hidden="true" className={cn(value, friends === "–" && "text-muted-foreground")}>
+          {friends}
+        </span>
+      ))}
+      <span aria-hidden="true" className={side}>
+        You
+      </span>
+      {cols.map(({ p, mine }) => (
+        <span key={p} aria-hidden="true" className={cn(value, "font-medium", mine === "–" && "font-normal text-muted-foreground")}>
+          {mine}
         </span>
       ))}
     </span>
   );
 }
 
-export function SignatureKey() {
+export function ScoreKey() {
   return (
     <p className="text-xs text-muted-foreground">
-      Three lines per café: Study (St), Social (So), Grab-and-go (Go). Solid is your ranking, dashed is your friends’.
+      Friends: their average score out of 10. You: your score, or your place in your list (#) until you have ranked{" "}
+      {UNLOCK_AT} cafés for that purpose.
     </p>
   );
 }

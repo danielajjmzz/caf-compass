@@ -161,13 +161,54 @@ describe("game mode progress", () => {
   });
 });
 
-describe("café signature", () => {
-  it("uses my rank when I ranked the café, friends' score otherwise", async () => {
-    const { standing } = await import("@/lib/signature");
-    const seed = createSeedState(NOW);
-    expect(standing(seed.lists, "post-card", "study")).toMatchObject({ source: "mine", rank: 1, size: 6, value: 1 });
-    expect(standing(seed.lists, "dunkin", "study")).toMatchObject({ source: "mine", rank: 6 });
-    expect(standing(seed.lists, "wormhole", "social")).toMatchObject({ source: "friends", count: 4 });
+describe("saving cafés", () => {
+  it("saves a café to the front and removes it when saved again", async () => {
+    const { toggleSaved } = await import("@/lib/ranking");
+    expect(toggleSaved(["wormhole"], "froth")).toEqual(["froth", "wormhole"]);
+    expect(toggleSaved(["froth", "wormhole"], "froth")).toEqual(["wormhole"]);
+  });
+});
+
+describe("drink calendar", () => {
+  it("counts days out, and matcha apart from other drinks, for one month only", async () => {
+    const { monthCalendar } = await import("@/lib/game");
+    const at = (y: number, m: number, d: number) => new Date(y, m, d, 12).getTime();
+    const v = (id: string, when: number, drink: string | null): Visit => ({
+      id,
+      cafeId: "froth",
+      purpose: "grab",
+      drink,
+      wouldReturn: null,
+      at: when,
+    });
+    const visits = [
+      v("a", at(2026, 11, 3), "Iced matcha latte"),
+      v("b", at(2026, 11, 3), "Cortado"),
+      v("c", at(2026, 11, 9), null),
+      v("d", at(2026, 10, 30), "Matcha latte"),
+    ];
+    const photos = [{ id: "p", at: at(2026, 11, 20), dataUrl: "x", cafeId: null }];
+    const cal = monthCalendar(visits, photos, 2026, 11);
+    expect(cal.days).toHaveLength(31);
+    // 1 December 2026 is a Tuesday: one empty cell in a Monday-first week.
+    expect(cal.leading).toBe(1);
+    expect(cal.outings).toBe(3);
+    expect(cal.matcha).toBe(1);
+    expect(cal.coffee).toBe(1);
+    expect(cal.days[2]?.visits).toHaveLength(2);
+    expect(cal.days[19]?.photos).toHaveLength(1);
+  });
+});
+
+describe("busyness in plain words", () => {
+  it("turns a busy level into seats taken and a label", async () => {
+    const { busyLabel, seatsTaken } = await import("@/lib/cafes");
+    expect(seatsTaken(24, 9)).toBe(24);
+    expect(seatsTaken(24, 6)).toBe(16);
+    expect(seatsTaken(24, 0)).toBe(0);
+    expect(busyLabel(1)).toBe("Usually not busy");
+    expect(busyLabel(6)).toBe("Usually a little busy");
+    expect(busyLabel(9)).toBe("Usually as busy as it gets");
   });
 });
 

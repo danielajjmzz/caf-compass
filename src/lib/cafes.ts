@@ -11,6 +11,11 @@ export type Cafe = {
   id: string;
   name: string;
   neighborhood: string;
+  /** Address, coordinates and place id come from Google Maps (looked up Dec 2026). */
+  address: string;
+  lat: number;
+  lng: number;
+  placeId: string;
   busy: BusyHour[];
   /** Study facts (demo values). Cafés with a floor plan match its seat and outlet counts. */
   outlets: number;
@@ -38,19 +43,25 @@ function busy(levels: string, reasons: string): BusyHour[] {
 }
 
 export const CAFES: Cafe[] = [
-  { id: "starbucks", name: "Starbucks", neighborhood: "IIT · 35th & State", busy: busy("898655665654322", "gggsssgssssooos"), outlets: 8, seats: 34, noise: "moderate", wait: 6 },
-  { id: "dunkin", name: "Dunkin'", neighborhood: "Bronzeville · 35th St", busy: busy("997544433322211", "gggggggggggoogg"), outlets: 2, seats: 12, noise: "lively", wait: 3 },
-  { id: "matcha-loop", name: "Matcha (Loop)", neighborhood: "The Loop", busy: busy("235567789876432", "ggssgoooooooogg"), outlets: 3, seats: 18, noise: "lively", wait: 7 },
-  { id: "bueno-days", name: "Bueno Days", neighborhood: "Pilsen", busy: busy("356787665678752", "gssoooossoooooo"), outlets: 4, seats: 30, noise: "lively", wait: 8 },
-  { id: "post-card", name: "Post Card", neighborhood: "South Loop", busy: busy("246788877665432", "gsssssssssssooo"), outlets: 5, seats: 24, noise: "quiet", wait: 6 },
-  { id: "paper-tiger", name: "Paper Tiger Cafe", neighborhood: "Bridgeport", busy: busy("245688987766543", "gsssssssssoosss"), outlets: 6, seats: 21, noise: "quiet", wait: 7 },
-  { id: "good-ambler", name: "Good Ambler", neighborhood: "Fulton Market", busy: busy("367876567898753", "ggssoooosoooooo"), outlets: 4, seats: 40, noise: "lively", wait: 6 },
-  { id: "olive-oak", name: "Olive and Oak", neighborhood: "Bronzeville", busy: busy("245676656776432", "gssssosssoooooo"), outlets: 7, seats: 26, noise: "moderate", wait: 5 },
-  { id: "froth", name: "Froth", neighborhood: "South Loop", busy: busy("578654455543221", "gggssgsssgooooo"), outlets: 5, seats: 20, noise: "moderate", wait: 4 },
-  { id: "marshalls-landing", name: "Marshall's Landing", neighborhood: "River North · The Mart", busy: busy("378887787654321", "ggsssossssooooo"), outlets: 5, seats: 27, noise: "moderate", wait: 9 },
-  { id: "wormhole", name: "Wormhole", neighborhood: "Wicker Park", busy: busy("246677788998764", "gssssooooooooos"), outlets: 6, seats: 36, noise: "lively", wait: 8 },
-  { id: "metric", name: "Metric by Mili", neighborhood: "West Town", busy: busy("689765544332111", "ggggssgsssggggg"), outlets: 3, seats: 14, noise: "moderate", wait: 4 },
+  { id: "starbucks", name: "Starbucks", neighborhood: "IIT · Bronzeville", address: "3506 S State St, Chicago, IL 60609", lat: 41.8307727, lng: -87.626843, placeId: "ChIJ2ay52Q0sDogRfAXWGul3VvI", busy: busy("898655665654322", "gggsssgssssooos"), outlets: 8, seats: 34, noise: "moderate", wait: 6 },
+  { id: "dunkin", name: "Dunkin'", neighborhood: "Bronzeville · 35th St", address: "3481 S DuSable Lake Shore Dr, Chicago, IL 60616", lat: 41.8315272, lng: -87.6149396, placeId: "ChIJz9H1xvUrDogRqq6ZTvFqg0A", busy: busy("997544433322211", "gggggggggggoogg"), outlets: 2, seats: 12, noise: "lively", wait: 3 },
+  { id: "matcha-loop", name: "Match-A (The Loop)", neighborhood: "The Loop", address: "73 E Jackson Blvd, Chicago, IL 60604", lat: 41.8781282, lng: -87.6250271, placeId: "ChIJd10FIG8tDogRSev1ax4AeGM", busy: busy("235567789876432", "ggssgoooooooogg"), outlets: 3, seats: 18, noise: "lively", wait: 7 },
+  { id: "bueno-days", name: "Bueno Days", neighborhood: "Little Village", address: "2901 W Cermak Rd, Chicago, IL 60623", lat: 41.8517461, lng: -87.6995633, placeId: "ChIJMbPfLLIzDogRPnRaH57IxdU", busy: busy("356787665678752", "gssoooossoooooo"), outlets: 4, seats: 30, noise: "lively", wait: 8 },
+  { id: "post-card", name: "Postcard", neighborhood: "West Loop", address: "170 N Morgan St, Chicago, IL 60607", lat: 41.8850011, lng: -87.6524784, placeId: "ChIJX3blq3ktDogRhxSSypiXYwI", busy: busy("246788877665432", "gsssssssssssooo"), outlets: 5, seats: 24, noise: "quiet", wait: 6 },
+  { id: "paper-tiger", name: "Paper Tiger Cafe", neighborhood: "Lincoln Park", address: "628 W Webster Ave, Chicago, IL 60614", lat: 41.9220066, lng: -87.6449534, placeId: "ChIJawtiYUPTD4gR0_NQk_ma89M", busy: busy("245688987766543", "gsssssssssoosss"), outlets: 6, seats: 21, noise: "quiet", wait: 7 },
+  { id: "good-ambler", name: "Good Ambler", neighborhood: "Fulton Market", address: "216 N Peoria St, Chicago, IL 60607", lat: 41.8862684, lng: -87.6502086, placeId: "ChIJDfFD0NItDogRWomokc_00D8", busy: busy("367876567898753", "ggssoooosoooooo"), outlets: 4, seats: 40, noise: "lively", wait: 6 },
+  { id: "olive-oak", name: "Olive and Oak", neighborhood: "Lincoln Park", address: "955 W Webster Ave, Chicago, IL 60614", lat: 41.9216552, lng: -87.6531469, placeId: "ChIJiQk9fQDTD4gRWU-W3YwE1hc", busy: busy("245676656776432", "gssssosssoooooo"), outlets: 7, seats: 26, noise: "moderate", wait: 5 },
+  { id: "froth", name: "Froth", neighborhood: "Near West Side", address: "1515 W Monroe St, Chicago, IL 60607", lat: 41.880083, lng: -87.6653982, placeId: "ChIJs4pZgnwtDogRH0aGcmcrXzI", busy: busy("578654455543221", "gggssgsssgooooo"), outlets: 5, seats: 20, noise: "moderate", wait: 4 },
+  { id: "marshalls-landing", name: "Marshall's Landing", neighborhood: "River North · The Mart", address: "222 W Merchandise Mart Plaza, 2nd floor, Chicago, IL 60654", lat: 41.8884096, lng: -87.6354498, placeId: "ChIJgSOI-rYsDogRgNSc-P2ppfo", busy: busy("378887787654321", "ggsssossssooooo"), outlets: 5, seats: 27, noise: "moderate", wait: 9 },
+  { id: "wormhole", name: "Wormhole", neighborhood: "Wicker Park", address: "1462 N Milwaukee Ave, Chicago, IL 60622", lat: 41.9084133, lng: -87.6746028, placeId: "ChIJY473WcbSD4gRUo5DhCPezNs", busy: busy("246677788998764", "gssssooooooooos"), outlets: 6, seats: 36, noise: "lively", wait: 8 },
+  { id: "metric", name: "Metric by Mili", neighborhood: "West Town", address: "2021 W Fulton St, Chicago, IL 60612", lat: 41.8864901, lng: -87.6783, placeId: "ChIJFe_FAUgtDogRNvsYZUbeFFk", busy: busy("689765544332111", "ggggssgsssggggg"), outlets: 3, seats: 14, noise: "moderate", wait: 4 },
 ];
+
+/** Opens the café's own Google Maps page. */
+export function mapsUrl(cafe: Cafe): string {
+  const query = encodeURIComponent(`${cafe.name}, ${cafe.address}`);
+  return `https://www.google.com/maps/search/?api=1&query=${query}&query_place_id=${cafe.placeId}`;
+}
 
 export function getCafe(id: string): Cafe | undefined {
   return CAFES.find((c) => c.id === id);
@@ -116,6 +127,20 @@ export function busyWord(level: number): "quiet" | "steady" | "busy" {
   if (level <= 3) return "quiet";
   if (level <= 6) return "steady";
   return "busy";
+}
+
+/** Plain-words busyness for a level 1–9, phrased as a typical hour (not a live count). */
+export function busyLabel(level: number): string {
+  if (level <= 2) return "Usually not busy";
+  if (level <= 4) return "Usually not too busy";
+  if (level <= 6) return "Usually a little busy";
+  if (level <= 8) return "Usually busy";
+  return "Usually as busy as it gets";
+}
+
+/** Roughly how many seats are taken at a busy level (9 = every seat). */
+export function seatsTaken(seats: number, level: number): number {
+  return Math.round((Math.min(Math.max(level, 0), 9) / 9) * seats);
 }
 
 export const BUSY_REASON_LABEL: Record<Purpose, string> = {
@@ -210,6 +235,8 @@ export function createSeedState(now: number): AppState {
   return {
     version: 1,
     gameMode: false,
+    saved: ["wormhole", "olive-oak"],
+    photos: [],
     visits,
     lists: {
       study: {

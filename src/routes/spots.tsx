@@ -1,24 +1,27 @@
 import { createFileRoute, Link } from "@tanstack/react-router";
 import { GameRing } from "@/components/GameRing";
 import { MiniBusy } from "@/components/MiniBusy";
-import { Loading, PURPOSE_BG, PurposeDot, Score, Signature, SignatureKey } from "@/components/purpose";
-import { getCafe } from "@/lib/cafes";
+import { Bookmark } from "lucide-react";
+import { Loading, PURPOSE_BG, PurposeDot, Score, ScoreKey, ScoreTable } from "@/components/purpose";
+import { CafeRow } from "@/components/rows";
+import { getCafe, type Cafe } from "@/lib/cafes";
 import { UNLOCK_AT, flatList, listSize, scoreOf, scoresUnlocked, toUnlock } from "@/lib/ranking";
 import { useAppState } from "@/lib/store";
 import { BUCKETS, PURPOSES, PURPOSE_LABEL, parsePurpose, type AppState, type Bucket, type Purpose } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
 export const Route = createFileRoute("/spots")({
-  validateSearch: (search: Record<string, unknown>): { list?: Purpose } => {
+  validateSearch: (search: Record<string, unknown>): { list?: Purpose | "saved" } => {
+    if (search["list"] === "saved") return { list: "saved" };
     const list = parsePurpose(search["list"]);
     return list ? { list } : {};
   },
   head: () => ({
     meta: [
       { title: "My spots — One Piece Café" },
-      { name: "description", content: "Your cafés ranked three ways: for Study, Social and Grab-and-go." },
+      { name: "description", content: "Your cafés ranked three ways — for Study, Social and Grab-and-go — plus the ones you saved for later." },
       { property: "og:title", content: "My spots — One Piece Café" },
-      { property: "og:description", content: "Your cafés ranked three ways: for Study, Social and Grab-and-go." },
+      { property: "og:description", content: "Your cafés ranked three ways — for Study, Social and Grab-and-go — plus the ones you saved for later." },
       { property: "og:type", content: "website" },
       { name: "twitter:card", content: "summary" },
     ],
@@ -30,7 +33,7 @@ const GROUP_LABEL: Record<Bucket, string> = { liked: "Liked", fine: "Fine", disl
 
 function SpotsPage() {
   const { list } = Route.useSearch();
-  const purpose = list ?? "study";
+  const tab = list ?? "study";
   const state = useAppState();
 
   return (
@@ -39,7 +42,7 @@ function SpotsPage() {
         <h1 className="text-2xl font-semibold tracking-tight">My spots</h1>
       </header>
 
-      <div role="tablist" aria-label="Ranking purpose" className="mt-4 flex border-b border-border px-5">
+      <div role="tablist" aria-label="Your lists" className="mt-4 flex border-b border-border px-5">
         {PURPOSES.map((p) => (
           <Link
             key={p}
@@ -47,22 +50,37 @@ function SpotsPage() {
             search={{ list: p }}
             replace
             role="tab"
-            aria-selected={p === purpose}
+            aria-selected={p === tab}
             className={cn(
-              "relative flex min-h-12 flex-1 items-center justify-center gap-2 text-sm",
-              p === purpose ? "font-medium text-foreground" : "text-muted-foreground",
+              "relative flex min-h-12 shrink-0 grow items-center justify-center gap-1.5 whitespace-nowrap px-1 text-[13px]",
+              p === tab ? "font-medium text-foreground" : "text-muted-foreground",
             )}
           >
             <PurposeDot purpose={p} />
             {PURPOSE_LABEL[p]}
-            {p === purpose && (
+            {p === tab && (
               <span aria-hidden="true" className={cn("absolute inset-x-0 -bottom-px h-0.5", PURPOSE_BG[p])} />
             )}
           </Link>
         ))}
+        <Link
+          to="/spots"
+          search={{ list: "saved" }}
+          replace
+          role="tab"
+          aria-selected={tab === "saved"}
+          className={cn(
+            "relative flex min-h-12 shrink-0 grow items-center justify-center gap-1.5 whitespace-nowrap px-1 text-[13px]",
+            tab === "saved" ? "font-medium text-foreground" : "text-muted-foreground",
+          )}
+        >
+          <Bookmark aria-hidden="true" className="size-3.5" strokeWidth={1.5} />
+          Saved
+          {tab === "saved" && <span aria-hidden="true" className="absolute inset-x-0 -bottom-px h-0.5 bg-foreground" />}
+        </Link>
       </div>
 
-      {state ? <RankedList state={state} purpose={purpose} /> : <Loading />}
+      {!state ? <Loading /> : tab === "saved" ? <SavedList state={state} /> : <RankedList state={state} purpose={tab} />}
     </div>
   );
 }
@@ -130,10 +148,11 @@ function RankedList({ state, purpose }: { state: AppState; purpose: Purpose }) {
                           <span className="block truncate text-sm text-muted-foreground">{cafe?.neighborhood}</span>
                           {cafe && <MiniBusy busy={cafe.busy} hour={hour} className="mt-1.5" />}
                         </span>
-                        <span className="flex flex-col items-end gap-2 pt-1">
+                        <span className="pt-1">
                           {unlocked && score !== null && <Score purpose={purpose} value={score} className="text-sm" />}
-                          <Signature lists={state.lists} cafeId={id} />
                         </span>
+                        <span aria-hidden="true" />
+                        <ScoreTable lists={state.lists} cafeId={id} className="col-span-2" />
                       </Link>
                     </li>
                   );
@@ -142,10 +161,33 @@ function RankedList({ state, purpose }: { state: AppState; purpose: Purpose }) {
             </div>
           ))}
           <div className="pt-5">
-            <SignatureKey />
+            <ScoreKey />
           </div>
         </>
       )}
+    </section>
+  );
+}
+
+function SavedList({ state }: { state: AppState }) {
+  const cafes = state.saved.map((id) => getCafe(id)).filter((c): c is Cafe => c !== undefined);
+  if (cafes.length === 0) {
+    return (
+      <p className="px-5 py-10 text-sm text-muted-foreground">
+        Nothing saved yet. Tap the bookmark on any café to keep it here for later.
+      </p>
+    );
+  }
+  return (
+    <section aria-label="Saved cafés" className="px-5 pt-2">
+      <ul className="divide-y divide-border">
+        {cafes.map((cafe) => (
+          <CafeRow key={cafe.id} cafe={cafe} lists={state.lists} saved />
+        ))}
+      </ul>
+      <div className="pt-4">
+        <ScoreKey />
+      </div>
     </section>
   );
 }
